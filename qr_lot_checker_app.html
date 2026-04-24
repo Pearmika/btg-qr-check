@@ -1,0 +1,345 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);background:var(--color-background-tertiary)}
+.app{max-width:420px;margin:0 auto;padding:0}
+.header{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);padding:14px 16px;position:sticky;top:0;z-index:100}
+.header h1{font-size:17px;font-weight:500;color:var(--color-text-primary)}
+.header p{font-size:12px;color:var(--color-text-secondary);margin-top:2px}
+.tabs{display:flex;gap:0;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary)}
+.tab{flex:1;padding:10px;font-size:13px;border:none;background:none;cursor:pointer;color:var(--color-text-secondary);border-bottom:2px solid transparent;transition:all 0.2s}
+.tab.active{color:#185FA5;border-bottom:2px solid #185FA5;font-weight:500}
+.content{padding:12px}
+.scan-area{background:var(--color-background-primary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);padding:16px;margin-bottom:12px}
+.scan-input{width:100%;padding:10px 12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:15px;background:var(--color-background-primary);color:var(--color-text-primary)}
+.scan-input:focus{outline:none;border-color:#185FA5;box-shadow:0 0 0 2px rgba(24,95,165,0.12)}
+.scan-btn{width:100%;margin-top:10px;padding:11px;background:#185FA5;color:#fff;border:none;border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer}
+.scan-btn:active{opacity:0.85}
+.result-box{margin-top:10px;padding:14px;border-radius:var(--border-radius-md);font-size:14px;line-height:1.6}
+.result-ok{background:#EAF3DE;color:#3B6D11;border:0.5px solid #97C459}
+.result-fail{background:#FCEBEB;color:#A32D2D;border:0.5px solid #F09595}
+.result-info{background:#E6F1FB;color:#185FA5;border:0.5px solid #85B7EB}
+.lot-list{margin-top:4px;font-size:12px}
+.section-title{font-size:13px;font-weight:500;color:var(--color-text-secondary);margin:14px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.doc-card{background:var(--color-background-primary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);margin-bottom:10px;overflow:hidden}
+.doc-header{padding:12px 14px;background:var(--color-background-secondary);border-bottom:0.5px solid var(--color-border-tertiary);display:flex;justify-content:space-between;align-items:center}
+.doc-name{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.doc-meta{font-size:11px;color:var(--color-text-secondary)}
+.item-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 14px;border-bottom:0.5px solid var(--color-border-tertiary);align-items:start}
+.item-row:last-child{border-bottom:none}
+.item-code{font-size:12px;font-family:var(--font-mono);color:#185FA5}
+.item-name{font-size:13px;color:var(--color-text-primary);margin-top:1px}
+.item-lot{font-size:11px;color:var(--color-text-secondary);margin-top:2px;font-family:var(--font-mono)}
+.lot-badge{font-size:11px;padding:3px 7px;border-radius:4px;font-family:var(--font-mono);white-space:nowrap;background:#E6F1FB;color:#185FA5;border:0.5px solid #85B7EB}
+.qr-area{display:flex;flex-direction:column;align-items:center;padding:16px}
+.qr-wrap{background:#fff;padding:10px;border-radius:8px;border:0.5px solid var(--color-border-tertiary)}
+.add-form{background:var(--color-background-primary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);padding:14px;margin-bottom:12px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;color:var(--color-text-secondary);margin-bottom:4px}
+.field input,.field select{width:100%;padding:9px 11px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:14px;background:var(--color-background-primary);color:var(--color-text-primary)}
+.add-btn{width:100%;padding:10px;background:#0F6E56;color:#fff;border:none;border-radius:var(--border-radius-md);font-size:14px;font-weight:500;cursor:pointer}
+.tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:3px;font-weight:500;margin-left:6px}
+.tag-ch{background:#E6F1FB;color:#185FA5}
+.tag-pj{background:#EAF3DE;color:#3B6D11}
+.filter-row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.filter-btn{font-size:11px;padding:5px 10px;border:0.5px solid var(--color-border-secondary);border-radius:4px;background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer}
+.filter-btn.on{background:#185FA5;color:#fff;border-color:#185FA5}
+#qr-canvas{display:block}
+</style>
+
+<div class="app">
+<div class="header">
+  <h1>BTG สแกน QR ตรวจสอบ Lot</h1>
+  <p>ใบรับฝากสินค้า เบทาโกร-โตดี</p>
+</div>
+<div class="tabs">
+  <button class="tab active" onclick="showTab('scan')">สแกน QR</button>
+  <button class="tab" onclick="showTab('docs')">รายการใบ</button>
+  <button class="tab" onclick="showTab('add')">เพิ่มสินค้า</button>
+</div>
+
+<div id="tab-scan" class="content">
+  <div class="scan-area">
+    <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px">พิมพ์หรือสแกน QR Code จากสติ๊กเกอร์</div>
+    <input class="scan-input" id="scan-input" placeholder="เช่น I000000117-2 5056911103#CH" autocomplete="off" />
+    <button class="scan-btn" onclick="doScan()">ตรวจสอบ</button>
+    <div id="scan-result"></div>
+  </div>
+  <div class="scan-area" style="margin-bottom:0">
+    <div style="font-size:13px;color:var(--color-text-secondary);margin-bottom:8px">ค้นหาด้วยรหัสสินค้า หรือ Lot</div>
+    <input class="scan-input" id="search-input" placeholder="พิมพ์รหัสสินค้า หรือ Lot..." oninput="doSearch(this.value)" />
+    <div id="search-result" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="tab-docs" class="content" style="display:none">
+  <div class="filter-row" id="filter-row"></div>
+  <div id="docs-list"></div>
+</div>
+
+<div id="tab-add" class="content" style="display:none">
+  <div class="add-form">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px;color:var(--color-text-primary)">เพิ่มรายการสินค้าใหม่</div>
+    <div class="field"><label>ชื่อใบ / สถานที่</label><input id="f-sheet" placeholder="เช่น CH-ศรีราชา.(3)" /></div>
+    <div class="field"><label>แหล่งที่มา</label><select id="f-src"><option value="CH">BTG-CH</option><option value="PJ">BTG-PJ</option></select></div>
+    <div class="field"><label>รหัสสินค้า (Item Code)</label><input id="f-code" placeholder="เช่น I000000117-2" /></div>
+    <div class="field"><label>ชื่อสินค้า</label><input id="f-name" placeholder="เช่น สันนอกหมู B-3 12KG FZ" /></div>
+    <div class="field"><label>Lot Number</label><input id="f-lot" placeholder="เช่น 5056911103#CH" /></div>
+    <div class="field"><label>วันผลิต</label><input id="f-prod" placeholder="22.04.26" /></div>
+    <div class="field"><label>วันหมดอายุ</label><input id="f-exp" placeholder="22.10.27" /></div>
+    <div class="field"><label>น้ำหนัก/กล่อง (kg)</label><input id="f-wt" placeholder="12" type="number" /></div>
+    <div class="field"><label>จำนวนกล่อง</label><input id="f-cnt" placeholder="5" type="number" /></div>
+    <button class="add-btn" onclick="addItem()">+ เพิ่มรายการ</button>
+  </div>
+  <div id="add-feedback"></div>
+  <div class="section-title">สร้าง QR Code</div>
+  <div class="add-form">
+    <div class="field"><label>รหัสสินค้า</label><input id="q-code" placeholder="I000000117-2" /></div>
+    <div class="field"><label>Lot Number</label><input id="q-lot" placeholder="5056911103#CH" /></div>
+    <button class="add-btn" style="background:#185FA5" onclick="makeQR()">สร้าง QR Code</button>
+    <div class="qr-area" id="qr-out" style="display:none">
+      <div class="qr-wrap"><canvas id="qr-canvas" width="200" height="200"></canvas></div>
+      <div style="margin-top:8px;font-size:12px;color:var(--color-text-secondary);text-align:center" id="qr-label"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const ITEMS = [
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":1,"code":"I000000117-2","name":"สันนอกหมู B-3 12KG FZ","lot":"5056911103#CH","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":2},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":2,"code":"I000000407-2","name":"ขาหลังหมูเผา 12KG FZ","lot":"5056911102#CH","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":2},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":3,"code":"I000000412-2","name":"คอหมู-1 12KG FZ","lot":"5056911102#CH","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":5},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":4,"code":"I000000412-2","name":"คอหมู-1 12KG FZ","lot":"5056911103#CH","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":1},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":5,"code":"I000002291-2","name":"ไส้ใหญ่หมู 1KG FZ","lot":"5056911203#CH","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":2},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":6,"code":"I000002348-2","name":"สันในหมู B-2 12 KG FZ","lot":"5056911103#CH","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":1},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":7,"code":"I000004191-2","name":"กระดูกสันหลังหมู(หัว-ท้าย)5KG FZ","lot":"5056911102#CH","prod":"22.04.26","exp":"22.04.27","wt":10,"cnt":5},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":8,"code":"I000004192-2","name":"สันคอหมู B-2 12 KG FZ","lot":"5056911103#CH","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":1},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":9,"code":"I000004380-2","name":"หมูบด B-5 1KG FZ","lot":"5056911103#CH","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":8},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":10,"code":"I000005101-2","name":"สามชั้นแผ่น-1 12KG FZ","lot":"5056911103#CH","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":5},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":11,"code":"I000007105-2","name":"ซี่โครงหมูแผ่น-7 7KG FZ","lot":"5056911102#CH","prod":"22.04.26","exp":"22.04.27","wt":7,"cnt":8},
+{"src":"CH","sheet":"CH-ศรีราชา.(1)","seq":12,"code":"I000010033-2","name":"เนื้อขาหมูติดหนัง H-3 5KG","lot":"5056911103#CH","prod":"22.04.26","exp":"22.04.27","wt":10,"cnt":1},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":1,"code":"I000000117","name":"สันนอกหมู B-3 12KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":7},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":2,"code":"I000000141","name":"สะโพกหมู B-2 12KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":3,"code":"I000000383","name":"ซี่โครงหมูอ่อนสไลด์ 13KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":1},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":4,"code":"I000000398","name":"สามชั้นแผ่นสไลด์ 1KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.10.27","wt":10,"cnt":10},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":5,"code":"I000000398","name":"สามชั้นแผ่นสไลด์ 1KG FZ","lot":"5086911101","prod":"22.04.26","exp":"22.10.27","wt":10,"cnt":5},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":6,"code":"I000000407","name":"ขาหลังหมูเผา 12KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":7,"code":"I000000407","name":"ขาหลังหมูเผา 12KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":8,"code":"I000000412","name":"คอหมู-1 12KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":3},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":9,"code":"I000000416","name":"หมูบด B-13 1KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":27},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":10,"code":"I000003460","name":"ซี่โครงหมูสไลด์ 13 1KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":11,"code":"I000004191","name":"กระดูกสันหลังหมู(หัว-ท้าย)5KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.04.27","wt":10,"cnt":7},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":12,"code":"I000004191","name":"กระดูกสันหลังหมู(หัว-ท้าย)5KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.04.27","wt":10,"cnt":5},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":13,"code":"I000004192","name":"สันคอหมู B-2 12 KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":20},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":14,"code":"I000004192","name":"สันคอหมู B-2 12 KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":15,"code":"I000004380","name":"หมูบด B-5 1KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":16,"code":"I000005101","name":"สามชั้นแผ่น-1 12KG FZ","lot":"5086911101","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":17,"code":"I000007105","name":"ซี่โครงหมูแผ่น-7 7KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.04.27","wt":7,"cnt":2},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":18,"code":"I000010033","name":"เนื้อขาหมูติดหนัง H-3 5KG","lot":"5086911103","prod":"22.04.26","exp":"22.04.27","wt":10,"cnt":1},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":19,"code":"I000000488","name":"ตับหมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":4},
+{"src":"PJ","sheet":"PJ-ระยอง(1)","seq":20,"code":"I000002270","name":"ขั้วตับหมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":1,"code":"I000000398-2","name":"สามชั้นแผ่นสไลด์ 1KG FZ","lot":"5086911002","prod":"22.04.26","exp":"22.10.27","wt":10,"cnt":6},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":2,"code":"I000000407-2","name":"ขาหลังหมูเผา 12KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":11},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":3,"code":"I000000412-2","name":"คอหมู-1 12KG FZ","lot":"5086911101","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":2},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":4,"code":"I000000412-2","name":"คอหมู-1 12KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":3},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":5,"code":"I000000412-2","name":"คอหมู-1 12KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":4},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":6,"code":"I000000486-2","name":"สะโพกหมู B- 2 1KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":7,"code":"I000002395-2","name":"ซี่โครงหมูอ่อน A 1KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":1},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":8,"code":"I000003092-2","name":"ซี่โครงหมูสไลด์ 1KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":2},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":9,"code":"I000003444-2","name":"ขาหน้าหมูเผา 12KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":9},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":10,"code":"I000004191-2","name":"กระดูกสันหลังหมู(หัว-ท้าย)5KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.04.27","wt":10,"cnt":2},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":11,"code":"I000004192-2","name":"สันคอหมู B-2 12 KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":12,"code":"I000004192-2","name":"สันคอหมู B-2 12 KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":6},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":13,"code":"I000004380-2","name":"หมูบด B-5 1KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":3},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":14,"code":"I000005101-2","name":"สามชั้นแผ่น-1 12KG FZ","lot":"5086911101","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":15,"code":"I000005101-2","name":"สามชั้นแผ่น-1 12KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":16,"code":"I000008853-2","name":"สามชั้นหมูหั่นชิ้น 1KG FZ","lot":"5086911002","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":1},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":17,"code":"I000009227-2","name":"หมูหั่นชิ้น 1KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":18,"code":"I000000488-2","name":"ตับหมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":4},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":19,"code":"I000002270-2","name":"ขั้วตับหมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":1},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":20,"code":"I000002276-2","name":"กระเพาะหมู - B 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":1},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":21,"code":"I000002288-2","name":"ไส้อ่อนหมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":2},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":22,"code":"I000002291-2","name":"ไส้ใหญ่หมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":3},
+{"src":"PJ","sheet":"PJ-ศรีราชา(1)","seq":23,"code":"I000000117-2","name":"สันนอกหมู B-3 12KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":3},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":1,"code":"I000005101-3","name":"สามชั้นแผ่น-1 12KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":30},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":2,"code":"I000005101-3","name":"สามชั้นแผ่น-1 12KG FZ","lot":"5086911103","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":3,"code":"I000000398-3","name":"สามชั้นแผ่นสไลด์ 1KG FZ","lot":"5086911002","prod":"22.04.26","exp":"22.10.27","wt":10,"cnt":8},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":4,"code":"I000000416-3","name":"หมูบด B-13 1KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":6},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":5,"code":"I000000486-3","name":"สะโพกหมู B- 2 1KG FZ","lot":"5086911101","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":6,"code":"I000000486-3","name":"สะโพกหมู B- 2 1KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":7,"code":"I000003460-3","name":"ซี่โครงหมูสไลด์ 13 1KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":3},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":8,"code":"I000003444-3","name":"ขาหน้าหมูเผา 12KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":9,"code":"I000000407-3","name":"ขาหลังหมูเผา 12KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":5},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":10,"code":"I000004192-3","name":"สันคอหมู B-2 12 KG FZ","lot":"5086911102","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":10},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":11,"code":"I000004192-3","name":"สันคอหมู B-2 12 KG FZ","lot":"5086911104","prod":"22.04.26","exp":"22.10.27","wt":12,"cnt":3},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":12,"code":"I000010033-3","name":"เนื้อขาหมูติดหนัง H-3 5KG","lot":"5086911103","prod":"22.04.26","exp":"22.04.27","wt":10,"cnt":1},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":13,"code":"I000002246-3","name":"PORK MASK-2 FZ","lot":"5086911201","prod":"22.04.26","exp":"22.04.27","wt":8.64,"cnt":1},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":18,"code":"I000002270-3","name":"ขั้วตับหมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":2},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":19,"code":"I000000488-3","name":"ตับหมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":3},
+{"src":"PJ","sheet":"PJ-ปราจีน(1)","seq":20,"code":"I000002288-3","name":"ไส้อ่อนหมู 1KG FZ","lot":"5086911203","prod":"22.04.26","exp":"22.04.27","wt":12,"cnt":1}
+];
+
+let extraItems = [];
+function allItems(){return [...ITEMS,...extraItems]}
+
+function showTab(t){
+  ['scan','docs','add'].forEach(id=>{
+    document.getElementById('tab-'+id).style.display = id===t?'block':'none';
+    document.querySelectorAll('.tab').forEach((el,i)=>{
+      el.classList.toggle('active',['scan','docs','add'][i]===t);
+    });
+  });
+  if(t==='docs') renderDocs();
+}
+
+function normalize(s){return s.trim().toLowerCase().replace(/\s+/g,' ')}
+
+function doScan(){
+  const raw = document.getElementById('scan-input').value.trim();
+  if(!raw){return}
+  const parts = raw.split(/\s+/);
+  let code='', lot='';
+  if(parts.length>=2){code=parts[0];lot=parts.slice(1).join(' ');}
+  else{code=raw;}
+  const found = allItems().filter(it=>
+    normalize(it.code)===normalize(code) || normalize(it.code).includes(normalize(code))
+  );
+  const el = document.getElementById('scan-result');
+  if(!found.length){
+    el.innerHTML=`<div class="result-box result-fail">ไม่พบรหัสสินค้า <strong>${code}</strong> ในใบรายการรับฝาก</div>`;
+    return;
+  }
+  if(lot){
+    const exact = found.filter(it=>normalize(it.lot)===normalize(lot));
+    if(exact.length){
+      const it=exact[0];
+      el.innerHTML=`<div class="result-box result-ok">
+        <strong>Lot ตรงกัน</strong><br>
+        รหัส: ${it.code}<br>
+        สินค้า: ${it.name}<br>
+        Lot: ${it.lot}<br>
+        ใบ: ${it.sheet} [${it.src}]<br>
+        ผลิต: ${it.prod} | หมดอายุ: ${it.exp}<br>
+        จำนวน: ${it.cnt} กล่อง (${it.wt} kg/กล่อง)
+      </div>`;
+    } else {
+      const lots = found.map(it=>`• ${it.lot} (${it.sheet})`).join('<br>');
+      el.innerHTML=`<div class="result-box result-fail">
+        <strong>Lot ไม่ตรง!</strong> สแกนได้: <strong>${lot}</strong><br>
+        <div class="lot-list">Lot ในใบรายการ:<br>${lots}</div>
+      </div>`;
+    }
+  } else {
+    const lots = found.map(it=>`• ${it.lot} → ${it.sheet} [${it.src}]`).join('<br>');
+    el.innerHTML=`<div class="result-box result-info">
+      พบรหัส <strong>${code}</strong>: ${found[0].name}<br>
+      <div class="lot-list">Lot ที่ลงทะเบียน:<br>${lots}</div>
+    </div>`;
+  }
+}
+
+document.getElementById('scan-input').addEventListener('keydown',e=>{if(e.key==='Enter')doScan()});
+
+function doSearch(q){
+  const el = document.getElementById('search-result');
+  if(!q||q.length<2){el.innerHTML='';return}
+  const kw = normalize(q);
+  const found = allItems().filter(it=>
+    normalize(it.code).includes(kw)||normalize(it.lot).includes(kw)||normalize(it.name).includes(kw)
+  ).slice(0,8);
+  if(!found.length){el.innerHTML=`<div style="font-size:13px;color:var(--color-text-secondary);padding:8px 0">ไม่พบรายการ</div>`;return}
+  el.innerHTML = found.map(it=>`
+    <div style="padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="item-code">${it.code}</span>
+        <span class="tag tag-${it.src.toLowerCase()}">${it.src}</span>
+      </div>
+      <div class="item-name">${it.name}</div>
+      <div class="item-lot">Lot: ${it.lot} | ${it.sheet}</div>
+    </div>`).join('');
+}
+
+let activeFilter = 'all';
+function renderDocs(){
+  const sheets = [...new Set(allItems().map(it=>it.sheet))];
+  const fr = document.getElementById('filter-row');
+  const btns = [['all','ทั้งหมด'],['CH','BTG-CH'],['PJ','BTG-PJ']];
+  fr.innerHTML = btns.map(([k,l])=>
+    `<button class="filter-btn${activeFilter===k?' on':''}" onclick="setFilter('${k}')">${l}</button>`
+  ).join('');
+  const dl = document.getElementById('docs-list');
+  const filtSheets = sheets.filter(s=>{
+    if(activeFilter==='all') return true;
+    return allItems().find(it=>it.sheet===s&&it.src===activeFilter);
+  });
+  dl.innerHTML = filtSheets.map(sheet=>{
+    const its = allItems().filter(it=>it.sheet===sheet&&(activeFilter==='all'||it.src===activeFilter));
+    const src = its[0]?.src||'';
+    const rows = its.map(it=>`
+      <div class="item-row">
+        <div>
+          <div class="item-code">${it.code}</div>
+          <div class="item-name">${it.name}</div>
+          <div class="item-lot">วันผลิต: ${it.prod} | หมดอายุ: ${it.exp} | ${it.cnt} กล่อง</div>
+        </div>
+        <span class="lot-badge">${it.lot}</span>
+      </div>`).join('');
+    return `<div class="doc-card">
+      <div class="doc-header">
+        <span class="doc-name">${sheet} <span class="tag tag-${src.toLowerCase()}">${src}</span></span>
+        <span class="doc-meta">${its.length} รายการ</span>
+      </div>${rows}</div>`;
+  }).join('');
+}
+
+function setFilter(f){activeFilter=f;renderDocs()}
+
+function addItem(){
+  const sheet=document.getElementById('f-sheet').value.trim();
+  const src=document.getElementById('f-src').value;
+  const code=document.getElementById('f-code').value.trim();
+  const name=document.getElementById('f-name').value.trim();
+  const lot=document.getElementById('f-lot').value.trim();
+  const prod=document.getElementById('f-prod').value.trim();
+  const exp=document.getElementById('f-exp').value.trim();
+  const wt=parseFloat(document.getElementById('f-wt').value)||0;
+  const cnt=parseInt(document.getElementById('f-cnt').value)||0;
+  const fb=document.getElementById('add-feedback');
+  if(!sheet||!code||!name||!lot){
+    fb.innerHTML=`<div class="result-box result-fail">กรุณากรอกข้อมูลให้ครบ (ชื่อใบ, รหัส, ชื่อสินค้า, Lot)</div>`;
+    return;
+  }
+  const seq = allItems().filter(it=>it.sheet===sheet).length+1;
+  extraItems.push({src,sheet,seq,code,name,lot,prod,exp,wt,cnt});
+  fb.innerHTML=`<div class="result-box result-ok">เพิ่มรายการ <strong>${code}</strong> Lot ${lot} สำเร็จ</div>`;
+  ['f-code','f-name','f-lot','f-prod','f-exp','f-wt','f-cnt'].forEach(id=>document.getElementById(id).value='');
+}
+
+let qrObj=null;
+function makeQR(){
+  const code=document.getElementById('q-code').value.trim();
+  const lot=document.getElementById('q-lot').value.trim();
+  if(!code){return}
+  const text = lot ? `${code} ${lot}` : code;
+  const out=document.getElementById('qr-out');
+  out.style.display='flex';
+  document.getElementById('qr-label').textContent=text;
+  const canvas=document.getElementById('qr-canvas');
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,200,200);
+  if(typeof QRCode!=='undefined'){
+    const qr=new QRCode(document.createElement('div'),{text,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
+    setTimeout(()=>{
+      const img=qr._el.querySelector('img');
+      if(img){const i=new Image();i.onload=()=>ctx.drawImage(i,0,0,200,200);i.src=img.src;}
+    },100);
+  } else {
+    ctx.fillStyle='#333';ctx.font='12px sans-serif';ctx.textAlign='center';
+    ctx.fillText('QR: '+text,100,100);
+  }
+}
+
+renderDocs();
+</script>
